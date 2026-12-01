@@ -1,6 +1,16 @@
 package com.mycompany.yummyrisolproject.ui;
 
+import com.mycompany.yummyrisolproject.db.ProdukRepository;
+import com.mycompany.yummyrisolproject.model.Produk;
+import com.mycompany.yummyrisolproject.model.ProdukFactory;
 import com.mycompany.yummyrisolproject.model.Sesi;
+import com.mycompany.yummyrisolproject.util.Format;
+import com.mycompany.yummyrisolproject.util.UiUtil;
+import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.table.DefaultTableModel;
 
 /**
  *
@@ -15,7 +25,162 @@ public class ProdukFrame extends javax.swing.JFrame {
         initComponents();
         btnProduk.setEnabled(Sesi.isAdmin());
         btnLaporan.setEnabled(Sesi.isAdmin());
+        pasangAksi();
+        muatTabel();
     }
+
+    // ===================== LOGIKA PRODUK (CRUD ke database) =====================
+
+    private final List<Produk> daftar = new ArrayList<>();
+
+    private void pasangAksi() {
+        btnTambah.addActionListener(e -> kosongkanForm());
+        btnSimpan.addActionListener(e -> simpan());
+        btnUbah.addActionListener(e -> ubah());
+        btnHapus.addActionListener(e -> hapus());
+        UiUtil.saatBerubah(txtCari, this::muatTabel);
+        tblProduk.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                isiFormDariBaris();
+            }
+        });
+    }
+
+    private void muatTabel() {
+        try {
+            List<Produk> hasil = ProdukRepository.ambilSemua(txtCari.getText().trim());
+            daftar.clear();
+            daftar.addAll(hasil);
+        } catch (SQLException e) {
+            UiUtil.errorDb(this, e);
+            return;
+        }
+        DefaultTableModel m = (DefaultTableModel) tblProduk.getModel();
+        m.setRowCount(0);
+        for (Produk p : daftar) {
+            m.addRow(new Object[]{p.getIdProduk(), p.getNama(), Format.judul(p.getJenis()), p.getRasa(),
+                Format.judul(p.getTipe()), p.getIsi(), Format.rupiah(p.getHarga()), p.getStok()});
+        }
+    }
+
+    private Produk produkTerpilih() {
+        int baris = tblProduk.getSelectedRow();
+        return baris < 0 ? null : daftar.get(tblProduk.convertRowIndexToModel(baris));
+    }
+
+    private void isiFormDariBaris() {
+        Produk p = produkTerpilih();
+        if (p == null) {
+            return;
+        }
+        txtNama.setText(p.getNama());
+        cmbJenis.setSelectedItem(Format.judul(p.getJenis()));
+        txtRasa.setText(p.getRasa());
+        cmbTipe.setSelectedItem(Format.judul(p.getTipe()));
+        spnIsi.setValue(p.getIsi());
+        txtHarga.setText(String.valueOf(Math.round(p.getHarga())));
+        spnStok.setValue(p.getStok());
+        spnStokMin.setValue(p.getStokMinimum());
+    }
+
+    private void kosongkanForm() {
+        tblProduk.clearSelection();
+        txtNama.setText("");
+        cmbJenis.setSelectedIndex(0);
+        txtRasa.setText("");
+        cmbTipe.setSelectedIndex(0);
+        spnIsi.setValue(1);
+        txtHarga.setText("");
+        spnStok.setValue(0);
+        spnStokMin.setValue(5);
+        txtNama.requestFocusInWindow();
+    }
+
+    /** Membaca isi form menjadi objek Produk (id 0 = produk baru). Mengembalikan null kalau isian belum valid. */
+    private Produk bacaForm(int id) {
+        String nama = txtNama.getText().trim();
+        String rasa = txtRasa.getText().trim();
+        if (nama.isEmpty() || rasa.isEmpty()) {
+            UiUtil.peringatan(this, "Nama dan rasa wajib diisi.");
+            return null;
+        }
+        double harga;
+        try {
+            harga = UiUtil.bacaUang(txtHarga.getText());
+        } catch (NumberFormatException e) {
+            UiUtil.peringatan(this, "Harga harus berupa angka, misalnya 3500.");
+            return null;
+        }
+        try {
+            return ProdukFactory.buat(id, nama, cmbJenis.getSelectedItem().toString().toUpperCase(), rasa,
+                    cmbTipe.getSelectedItem().toString().toUpperCase(), (Integer) spnIsi.getValue(), harga,
+                    (Integer) spnStok.getValue(), (Integer) spnStokMin.getValue());
+        } catch (IllegalArgumentException e) {
+            UiUtil.peringatan(this, e.getMessage());
+            return null;
+        }
+    }
+
+    /** Simpan = tambah produk baru dari isi form. */
+    private void simpan() {
+        Produk p = bacaForm(0);
+        if (p == null) {
+            return;
+        }
+        try {
+            ProdukRepository.tambah(p);
+        } catch (SQLException e) {
+            UiUtil.errorDb(this, e);
+            return;
+        }
+        muatTabel();
+        kosongkanForm();
+        UiUtil.info(this, "Produk \"" + p.getNama() + "\" berhasil disimpan.");
+    }
+
+    /** Ubah = perbarui produk yang sedang dipilih di tabel. */
+    private void ubah() {
+        Produk lama = produkTerpilih();
+        if (lama == null) {
+            UiUtil.peringatan(this, "Pilih produk di tabel dulu.");
+            return;
+        }
+        Produk baru = bacaForm(lama.getIdProduk());
+        if (baru == null) {
+            return;
+        }
+        try {
+            ProdukRepository.ubah(baru);
+        } catch (SQLException e) {
+            UiUtil.errorDb(this, e);
+            return;
+        }
+        muatTabel();
+        UiUtil.info(this, "Produk berhasil diubah.");
+    }
+
+    private void hapus() {
+        Produk p = produkTerpilih();
+        if (p == null) {
+            UiUtil.peringatan(this, "Pilih produk di tabel dulu.");
+            return;
+        }
+        if (!UiUtil.konfirmasi(this, "Hapus produk \"" + p.getNama() + "\"?")) {
+            return;
+        }
+        try {
+            ProdukRepository.hapus(p.getIdProduk());
+        } catch (SQLIntegrityConstraintViolationException e) {
+            UiUtil.peringatan(this, "Produk ini sudah pernah dipakai di pesanan, jadi tidak bisa dihapus.");
+            return;
+        } catch (SQLException e) {
+            UiUtil.errorDb(this, e);
+            return;
+        }
+        muatTabel();
+        kosongkanForm();
+    }
+
 
     /**
      * This method is called from within the constructor to initialize the form.

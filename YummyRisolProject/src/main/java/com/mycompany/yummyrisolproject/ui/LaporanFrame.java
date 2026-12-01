@@ -1,6 +1,18 @@
 package com.mycompany.yummyrisolproject.ui;
 
+import com.mycompany.yummyrisolproject.db.PesananRepository;
 import com.mycompany.yummyrisolproject.model.Sesi;
+import com.mycompany.yummyrisolproject.util.Format;
+import com.mycompany.yummyrisolproject.util.UiUtil;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.DefaultCellEditor;
+import javax.swing.DefaultComboBoxModel;
+import javax.swing.JComboBox;
+import javax.swing.table.DefaultTableModel;
 
 /**
  *
@@ -15,7 +27,89 @@ public class LaporanFrame extends javax.swing.JFrame {
         initComponents();
         btnProduk.setEnabled(Sesi.isAdmin());
         btnLaporan.setEnabled(Sesi.isAdmin());
+        siapkan();
     }
+
+    // ===================== LOGIKA LAPORAN =====================
+
+    private static final DateTimeFormatter FORMAT_TANGGAL = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    private final List<LocalDate> daftarTanggal = new ArrayList<>();
+    private boolean sedangMemuat = false;   // supaya mengisi tabel tidak dianggap pengguna mengubah status
+
+    private void siapkan() {
+        JComboBox<String> editorStatus = new JComboBox<>(new String[]{"Baru", "Diproses", "Selesai"});
+        tblRiwayat.getColumnModel().getColumn(5).setCellEditor(new DefaultCellEditor(editorStatus));
+        tblRiwayat.getModel().addTableModelListener(e -> {
+            if (!sedangMemuat && e.getType() == javax.swing.event.TableModelEvent.UPDATE
+                    && e.getColumn() == 5 && e.getFirstRow() >= 0) {
+                ubahStatus(e.getFirstRow());
+            }
+        });
+        btnTampilkan.addActionListener(e -> muatRiwayat());
+        muatTanggal();
+        muatRiwayat();
+    }
+
+    private void muatTanggal() {
+        try {
+            daftarTanggal.clear();
+            daftarTanggal.addAll(PesananRepository.ambilTanggal());
+        } catch (SQLException e) {
+            UiUtil.errorDb(this, e);
+            return;
+        }
+        DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
+        model.addElement("Semua tanggal");
+        for (LocalDate t : daftarTanggal) {
+            model.addElement(t.format(FORMAT_TANGGAL));
+        }
+        cmbTanggal.setModel(model);
+    }
+
+    /** null = semua tanggal. */
+    private LocalDate tanggalDipilih() {
+        int indeks = cmbTanggal.getSelectedIndex();
+        return indeks <= 0 ? null : daftarTanggal.get(indeks - 1);
+    }
+
+    private void muatRiwayat() {
+        LocalDate tanggal = tanggalDipilih();
+        try {
+            DefaultTableModel m = (DefaultTableModel) tblRiwayat.getModel();
+            sedangMemuat = true;
+            try {
+                m.setRowCount(0);
+                for (Object[] baris : PesananRepository.ambilRiwayat(tanggal)) {
+                    m.addRow(baris);
+                }
+            } finally {
+                sedangMemuat = false;
+            }
+            muatRekap(tanggal);
+        } catch (SQLException e) {
+            UiUtil.errorDb(this, e);
+        }
+    }
+
+    private void muatRekap(LocalDate tanggal) throws SQLException {
+        lblNilaiJumlah.setText(String.valueOf(PesananRepository.hitungPesanan(tanggal)));
+        lblNilaiPenjualan.setText(Format.rupiah(PesananRepository.hitungPenjualan(tanggal)));
+    }
+
+    private void ubahStatus(int barisModel) {
+        DefaultTableModel m = (DefaultTableModel) tblRiwayat.getModel();
+        int idPesanan = (Integer) m.getValueAt(barisModel, 0);
+        String status = m.getValueAt(barisModel, 5).toString();
+        try {
+            PesananRepository.ubahStatus(idPesanan, status);
+            muatRekap(tanggalDipilih());
+        } catch (SQLException e) {
+            UiUtil.errorDb(this, e);
+            muatRiwayat();   // kembalikan tampilan ke data di database
+        }
+    }
+
 
     /**
      * This method is called from within the constructor to initialize the form.

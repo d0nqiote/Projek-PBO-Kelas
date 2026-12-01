@@ -1,6 +1,17 @@
 package com.mycompany.yummyrisolproject.ui;
 
+import com.mycompany.yummyrisolproject.db.PelangganRepository;
+import com.mycompany.yummyrisolproject.db.PesananRepository;
+import com.mycompany.yummyrisolproject.db.ProdukRepository;
+import com.mycompany.yummyrisolproject.model.DetailPesanan;
+import com.mycompany.yummyrisolproject.model.Pelanggan;
+import com.mycompany.yummyrisolproject.model.Pesanan;
+import com.mycompany.yummyrisolproject.model.Produk;
 import com.mycompany.yummyrisolproject.model.Sesi;
+import com.mycompany.yummyrisolproject.util.Format;
+import com.mycompany.yummyrisolproject.util.UiUtil;
+import java.sql.SQLException;
+import javax.swing.table.DefaultTableModel;
 
 /**
  *
@@ -15,7 +26,119 @@ public class PesananFrame extends javax.swing.JFrame {
         initComponents();
         btnProduk.setEnabled(Sesi.isAdmin());
         btnLaporan.setEnabled(Sesi.isAdmin());
+        lblDicatat.setText("Dicatat oleh: " + (Sesi.getPengguna() == null ? "-" : Sesi.getPengguna().getNama()));
+        muatPilihan();
+        pasangAksi();
+        tampilkanItem();
     }
+
+    // ===================== LOGIKA PESANAN =====================
+
+    /** Pesanan yang sedang disusun di layar (belum masuk database sampai Simpan ditekan). */
+    private Pesanan pesanan = new Pesanan();
+
+    private void pasangAksi() {
+        btnTambah.addActionListener(e -> tambahItem());
+        btnHapusItem.addActionListener(e -> hapusItem());
+        btnSimpan.addActionListener(e -> simpanPesanan());
+        btnBatal.addActionListener(e -> {
+            pesanan = new Pesanan();
+            kosongkanForm();
+        });
+    }
+
+    private void muatPilihan() {
+        try {
+            Object pelangganDipilih = cmbPelanggan.getSelectedItem();
+            cmbPelanggan.removeAllItems();
+            for (Pelanggan p : PelangganRepository.ambilSemua("")) {
+                cmbPelanggan.addItem(p);
+            }
+            if (pelangganDipilih != null) {
+                cmbPelanggan.setSelectedItem(pelangganDipilih);
+            }
+            cmbProduk.removeAllItems();
+            for (Produk p : ProdukRepository.ambilSemua("")) {
+                cmbProduk.addItem(p);
+            }
+        } catch (SQLException e) {
+            UiUtil.errorDb(this, e);
+        }
+    }
+
+    private void tampilkanItem() {
+        DefaultTableModel m = (DefaultTableModel) tblItem.getModel();
+        m.setRowCount(0);
+        for (DetailPesanan d : pesanan.getDaftarItem()) {
+            m.addRow(new Object[]{d.getProduk().getNama(), Format.rupiah(d.getProduk().getHarga()),
+                d.getJumlah(), Format.rupiah(d.getSubtotal())});
+        }
+        lblTotal.setText(Format.rupiah(pesanan.hitungTotal()));
+    }
+
+    private void tambahItem() {
+        Produk produk = (Produk) cmbProduk.getSelectedItem();
+        if (produk == null) {
+            UiUtil.peringatan(this, "Belum ada produk yang bisa dipilih.");
+            return;
+        }
+        int jumlah = (Integer) spnJumlah.getValue();
+        if (pesanan.hitungJumlah(produk) + jumlah > produk.getStok()) {
+            UiUtil.peringatan(this, "Stok " + produk.getNama() + " tinggal " + produk.getStok()
+                    + " (sudah di pesanan: " + pesanan.hitungJumlah(produk) + ").");
+            return;
+        }
+        pesanan.tambahItem(produk, jumlah);
+        spnJumlah.setValue(1);
+        tampilkanItem();
+    }
+
+    private void hapusItem() {
+        int baris = tblItem.getSelectedRow();
+        if (baris < 0) {
+            UiUtil.peringatan(this, "Pilih item di daftar dulu.");
+            return;
+        }
+        pesanan.hapusItem(tblItem.convertRowIndexToModel(baris));
+        tampilkanItem();
+    }
+
+    private void simpanPesanan() {
+        Pelanggan pelanggan = (Pelanggan) cmbPelanggan.getSelectedItem();
+        if (pelanggan == null) {
+            UiUtil.peringatan(this, "Pilih pelanggan dulu (tambahkan lewat menu Pelanggan kalau belum ada).");
+            return;
+        }
+        if (pesanan.kosong()) {
+            UiUtil.peringatan(this, "Tambahkan minimal satu item.");
+            return;
+        }
+        if (Sesi.getPengguna() == null) {
+            UiUtil.peringatan(this, "Sesi login tidak ditemukan. Silakan login ulang.");
+            return;
+        }
+        pesanan.setPelanggan(pelanggan);
+        pesanan.setMetodeOrder(cmbMetode.getSelectedItem().toString());
+        pesanan.setStatus(cmbStatus.getSelectedItem().toString());
+        try {
+            int id = PesananRepository.simpan(pesanan, Sesi.getPengguna());
+            UiUtil.info(this, "Pesanan #" + id + " tersimpan. Total " + Format.rupiah(pesanan.hitungTotal()) + ".");
+        } catch (SQLException e) {
+            UiUtil.errorDb(this, e);
+            return;
+        }
+        pesanan = new Pesanan();
+        kosongkanForm();
+        muatPilihan();   // stok produk sudah berkurang
+    }
+
+    private void kosongkanForm() {
+        spnJumlah.setValue(1);
+        cmbMetode.setSelectedIndex(0);
+        cmbStatus.setSelectedIndex(0);
+        tampilkanItem();
+    }
+
 
     /**
      * This method is called from within the constructor to initialize the form.

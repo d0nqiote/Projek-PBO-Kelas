@@ -11,6 +11,6 @@ package com.mycompany.yummyrisolproject;
 public class YummyRisolProject {
 
     public static void main(String[] args) {
-        System.out.println("Hello World!");
+        java.awt.EventQueue.invokeLater(() -> new com.mycompany.yummyrisolproject.ui.LoginFrame().setVisible(true));
     }
 }

@@ -1,6 +1,13 @@
 package com.mycompany.yummyrisolproject.ui;
 
+import com.mycompany.yummyrisolproject.db.PesananRepository;
+import com.mycompany.yummyrisolproject.db.ProdukRepository;
 import com.mycompany.yummyrisolproject.model.Sesi;
+import com.mycompany.yummyrisolproject.util.Format;
+import com.mycompany.yummyrisolproject.util.UiUtil;
+import java.sql.SQLException;
+import java.util.List;
+import javax.swing.table.DefaultTableModel;
 
 /**
  *
@@ -15,7 +22,32 @@ public class DashboardFrame extends javax.swing.JFrame {
         initComponents();
         btnProduk.setEnabled(Sesi.isAdmin());
         btnLaporan.setEnabled(Sesi.isAdmin());
+        muatRingkasan();
     }
+
+    // ===================== RINGKASAN DARI DATABASE =====================
+
+    private void muatRingkasan() {
+        try {
+            lblNilaiPesanan.setText(String.valueOf(PesananRepository.hitungPesananHariIni()));
+            lblNilaiPenjualan.setText(Format.rupiah(PesananRepository.hitungPenjualanHariIni()));
+
+            List<String> menipis = ProdukRepository.ambilStokMenipis();
+            lblNilaiStok.setText(String.valueOf(menipis.size()));
+            lblBanner.setText(menipis.isEmpty()
+                    ? "Semua stok masih aman"
+                    : "Stok menipis: " + String.join(", ", menipis));
+
+            DefaultTableModel m = (DefaultTableModel) tblTerbaru.getModel();
+            m.setRowCount(0);
+            for (String[] baris : PesananRepository.ambilPesananTerbaru(5)) {
+                m.addRow(baris);
+            }
+        } catch (SQLException e) {
+            UiUtil.errorDb(this, e);
+        }
+    }
+
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -645,5 +677,4 @@ public class DashboardFrame extends javax.swing.JFrame {
     private javax.swing.JPanel pnlTeksStok;
     private javax.swing.JScrollPane scrTerbaru;
     private javax.swing.JTable tblTerbaru;
-    // End of variables declaration//GEN-END:variables
 }

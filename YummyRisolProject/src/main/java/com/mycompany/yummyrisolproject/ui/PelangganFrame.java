@@ -1,6 +1,14 @@
 package com.mycompany.yummyrisolproject.ui;
 
+import com.mycompany.yummyrisolproject.db.PelangganRepository;
+import com.mycompany.yummyrisolproject.model.Pelanggan;
 import com.mycompany.yummyrisolproject.model.Sesi;
+import com.mycompany.yummyrisolproject.util.UiUtil;
+import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.table.DefaultTableModel;
 
 /**
  *
@@ -15,7 +23,136 @@ public class PelangganFrame extends javax.swing.JFrame {
         initComponents();
         btnProduk.setEnabled(Sesi.isAdmin());
         btnLaporan.setEnabled(Sesi.isAdmin());
+        pasangAksi();
+        muatTabel();
     }
+
+    // ===================== LOGIKA PELANGGAN (CRUD ke database) =====================
+
+    private final List<Pelanggan> daftar = new ArrayList<>();
+
+    private void pasangAksi() {
+        btnTambah.addActionListener(e -> kosongkanForm());
+        btnSimpan.addActionListener(e -> simpan());
+        btnUbah.addActionListener(e -> ubah());
+        btnHapus.addActionListener(e -> hapus());
+        UiUtil.saatBerubah(txtCari, this::muatTabel);
+        tblPelanggan.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                isiFormDariBaris();
+            }
+        });
+    }
+
+    private void muatTabel() {
+        try {
+            List<Pelanggan> hasil = PelangganRepository.ambilSemua(txtCari.getText().trim());
+            daftar.clear();
+            daftar.addAll(hasil);
+        } catch (SQLException e) {
+            UiUtil.errorDb(this, e);
+            return;
+        }
+        DefaultTableModel m = (DefaultTableModel) tblPelanggan.getModel();
+        m.setRowCount(0);
+        for (Pelanggan p : daftar) {
+            m.addRow(new Object[]{p.getIdPelanggan(), p.getNama(), p.getNoHp(), p.getAlamat()});
+        }
+    }
+
+    private Pelanggan pelangganTerpilih() {
+        int baris = tblPelanggan.getSelectedRow();
+        return baris < 0 ? null : daftar.get(tblPelanggan.convertRowIndexToModel(baris));
+    }
+
+    private void isiFormDariBaris() {
+        Pelanggan p = pelangganTerpilih();
+        if (p == null) {
+            return;
+        }
+        txtNama.setText(p.getNama());
+        txtNoHp.setText(p.getNoHp() == null ? "" : p.getNoHp());
+        txtAlamat.setText(p.getAlamat() == null ? "" : p.getAlamat());
+    }
+
+    private void kosongkanForm() {
+        tblPelanggan.clearSelection();
+        txtNama.setText("");
+        txtNoHp.setText("");
+        txtAlamat.setText("");
+        txtNama.requestFocusInWindow();
+    }
+
+    /** Membaca form menjadi Pelanggan (id 0 = baru). Mengembalikan null kalau nama masih kosong. */
+    private Pelanggan bacaForm(int id) {
+        String nama = txtNama.getText().trim();
+        if (nama.isEmpty()) {
+            UiUtil.peringatan(this, "Nama pelanggan wajib diisi.");
+            return null;
+        }
+        return new Pelanggan(id, nama, txtNoHp.getText().trim(), txtAlamat.getText().trim());
+    }
+
+    /** Simpan = tambah pelanggan baru dari isi form. */
+    private void simpan() {
+        Pelanggan p = bacaForm(0);
+        if (p == null) {
+            return;
+        }
+        try {
+            PelangganRepository.tambah(p);
+        } catch (SQLException e) {
+            UiUtil.errorDb(this, e);
+            return;
+        }
+        muatTabel();
+        kosongkanForm();
+        UiUtil.info(this, "Pelanggan \"" + p.getNama() + "\" berhasil disimpan.");
+    }
+
+    /** Ubah = perbarui pelanggan yang sedang dipilih di tabel. */
+    private void ubah() {
+        Pelanggan lama = pelangganTerpilih();
+        if (lama == null) {
+            UiUtil.peringatan(this, "Pilih pelanggan di tabel dulu.");
+            return;
+        }
+        Pelanggan baru = bacaForm(lama.getIdPelanggan());
+        if (baru == null) {
+            return;
+        }
+        try {
+            PelangganRepository.ubah(baru);
+        } catch (SQLException e) {
+            UiUtil.errorDb(this, e);
+            return;
+        }
+        muatTabel();
+        UiUtil.info(this, "Data pelanggan berhasil diubah.");
+    }
+
+    private void hapus() {
+        Pelanggan p = pelangganTerpilih();
+        if (p == null) {
+            UiUtil.peringatan(this, "Pilih pelanggan di tabel dulu.");
+            return;
+        }
+        if (!UiUtil.konfirmasi(this, "Hapus pelanggan \"" + p.getNama() + "\"?")) {
+            return;
+        }
+        try {
+            PelangganRepository.hapus(p.getIdPelanggan());
+        } catch (SQLIntegrityConstraintViolationException e) {
+            UiUtil.peringatan(this, "Pelanggan ini sudah pernah punya pesanan, jadi tidak bisa dihapus.");
+            return;
+        } catch (SQLException e) {
+            UiUtil.errorDb(this, e);
+            return;
+        }
+        muatTabel();
+        kosongkanForm();
+    }
+
 
     /**
      * This method is called from within the constructor to initialize the form.

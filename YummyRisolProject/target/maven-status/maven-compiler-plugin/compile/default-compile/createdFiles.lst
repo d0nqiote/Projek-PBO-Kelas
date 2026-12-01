@@ -12,8 +12,10 @@ com\mycompany\yummyrisolproject\ui\DashboardFrame.class
 com\mycompany\yummyrisolproject\util\Format.class
 com\mycompany\yummyrisolproject\ui\ProdukFrame$6.class
 com\mycompany\yummyrisolproject\ui\PelangganFrame$1.class
+com\mycompany\yummyrisolproject\util\UiUtil$1.class
 com\mycompany\yummyrisolproject\ui\ProdukFrame$4.class
 com\mycompany\yummyrisolproject\ui\PesananFrame$3.class
+com\mycompany\yummyrisolproject\util\UiUtil.class
 com\mycompany\yummyrisolproject\ui\DashboardFrame$7.class
 com\mycompany\yummyrisolproject\ui\LaporanFrame$1.class
 com\mycompany\yummyrisolproject\model\RisolManis.class
