@@ -25,8 +25,6 @@ public class DashboardFrame extends javax.swing.JFrame {
         muatRingkasan();
     }
 
-    // ===================== RINGKASAN DARI DATABASE =====================
-
     private void muatRingkasan() {
         try {
             lblNilaiPesanan.setText(String.valueOf(PesananRepository.hitungPesananHariIni()));
@@ -628,7 +626,7 @@ public class DashboardFrame extends javax.swing.JFrame {
         dispose();
     }//GEN-LAST:event_btnBuatPesananActionPerformed
 
-    // Variables declaration - do not modify//GEN-BEGIN:variables
+    // Variables declaration - do not modify                     
     private javax.swing.JButton btnBuatPesanan;
     private javax.swing.JButton btnDashboard;
     private javax.swing.JButton btnKeluar;

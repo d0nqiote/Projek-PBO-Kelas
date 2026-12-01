@@ -1,6 +1,6 @@
 package com.mycompany.yummyrisolproject.model;
 
-/** Induk semua orang di aplikasi. Atribut private, diakses lewat getter/setter (encapsulation). */
+/** Induk semua orang di aplikasi. Encapsulation. */
 public abstract class Person {
 
     private String nama;

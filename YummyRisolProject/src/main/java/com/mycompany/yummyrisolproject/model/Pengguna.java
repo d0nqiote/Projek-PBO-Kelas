@@ -5,7 +5,7 @@ public class Pengguna {
 
     private final int idPengguna;
     private final String nama;
-    private final String jabatan;   // "ADMIN" atau "KASIR"
+    private final String jabatan;   //admin atau kasir
 
     public Pengguna(int idPengguna, String nama, String jabatan) {
         this.idPengguna = idPengguna;

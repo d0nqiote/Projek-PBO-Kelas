@@ -1,10 +1,8 @@
 package com.mycompany.yummyrisolproject.model;
 
-/** Paket atau rasa asin lain: harga mengikuti harga di database, tanpa promo. */
 public class PaketAsin extends RisolAsin {
 
-    public PaketAsin(int idProduk, String nama, String rasa, String tipe,
-            int isi, double harga, int stok, int stokMinimum) {
+    public PaketAsin(int idProduk, String nama, String rasa, String tipe, int isi, double harga, int stok, int stokMinimum) {
         super(idProduk, nama, rasa, tipe, isi, harga, stok, stokMinimum);
     }
 

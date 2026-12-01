@@ -10,7 +10,7 @@ import java.util.List;
 
 public class PelangganRepository {
 
-    /** Semua pelanggan, atau yang nama/no HP-nya mengandung kataKunci (kosongkan untuk semua). */
+    /** Semua pelanggan, atau yang nama/no HP-nya mengandung kataKunci. */
     public static List<Pelanggan> ambilSemua(String kataKunci) throws SQLException {
         String sql = "SELECT * FROM pelanggan WHERE nama LIKE ? OR no_hp LIKE ? ORDER BY id_pelanggan";
         List<Pelanggan> hasil = new ArrayList<>();

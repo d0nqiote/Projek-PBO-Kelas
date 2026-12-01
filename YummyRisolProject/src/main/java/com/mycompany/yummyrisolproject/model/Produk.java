@@ -6,7 +6,7 @@ public abstract class Produk {
     private int idProduk;
     private String nama;
     private String rasa;
-    private String tipe;        // "SATUAN" atau "PAKET"
+    private String tipe;        //satuan atau paket
     private int isi;
     private double harga;
     private int stok;

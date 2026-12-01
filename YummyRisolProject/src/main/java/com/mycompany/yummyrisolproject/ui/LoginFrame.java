@@ -101,7 +101,7 @@ public class LoginFrame extends javax.swing.JFrame {
                 .addComponent(lblJudul2, javax.swing.GroupLayout.PREFERRED_SIZE, 54, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(16, 16, 16)
                 .addComponent(lblTagline, javax.swing.GroupLayout.PREFERRED_SIZE, 44, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(0, 0, Short.MAX_VALUE))
+                .addGap(0, 341, Short.MAX_VALUE))
         );
 
         getContentPane().add(pnlKiri);
@@ -189,7 +189,7 @@ public class LoginFrame extends javax.swing.JFrame {
                 .addComponent(cmbPeran, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(28, 28, 28)
                 .addComponent(btnMasuk, javax.swing.GroupLayout.PREFERRED_SIZE, 44, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(0, 0, Short.MAX_VALUE))
+                .addGap(0, 385, Short.MAX_VALUE))
         );
 
         getContentPane().add(pnlKanan);
