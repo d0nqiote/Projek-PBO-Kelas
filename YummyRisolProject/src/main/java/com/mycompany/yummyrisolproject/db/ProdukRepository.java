@@ -28,6 +28,20 @@ public class ProdukRepository {
         }
         return hasil;
     }
+    
+    /** True kalau sudah ada produk dengan nama dan tipe yang sama (selain produk dengan id tertentu). */
+    public static boolean sudahAda(String nama, String tipe, int idDiabaikan) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM produk WHERE LOWER(nama_produk) = LOWER(?) AND tipe = ? AND id_produk <> ?";
+        try (Connection k = Koneksi.getKoneksi(); PreparedStatement ps = k.prepareStatement(sql)) {
+            ps.setString(1, nama.trim());
+            ps.setString(2, tipe.toUpperCase());
+            ps.setInt(3, idDiabaikan);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1) > 0;
+            }
+        }
+    }
 
     /** Nama produk yang stoknya sudah sama dengan atau di bawah stok minimum. */
     public static List<String> ambilStokMenipis() throws SQLException {

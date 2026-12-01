@@ -128,6 +128,10 @@ public class ProdukFrame extends javax.swing.JFrame {
             return;
         }
         try {
+            if (ProdukRepository.sudahAda(p.getNama(), p.getTipe(), 0)) {
+                UiUtil.peringatan(this, "Produk \"" + p.getNama() + "\" sudah ada.");
+                return;
+            }
             ProdukRepository.tambah(p);
         } catch (SQLException e) {
             UiUtil.errorDb(this, e);
@@ -150,6 +154,10 @@ public class ProdukFrame extends javax.swing.JFrame {
             return;
         }
         try {
+            if (ProdukRepository.sudahAda(baru.getNama(), baru.getTipe(), lama.getIdProduk())) {
+                UiUtil.peringatan(this, "Produk \"" + baru.getNama() + "\" sudah ada.");
+                return;
+            }
             ProdukRepository.ubah(baru);
         } catch (SQLException e) {
             UiUtil.errorDb(this, e);
